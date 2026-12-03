@@ -1,6 +1,6 @@
 # SigmaOS-update-notifier
 
-Update notifier for SigmaOS inspired by Linux Mint
+Update notifier for SigmaOS SigmaOS-native component
 
 - **Category:** Utilities
 - **Engine:** update_notifier

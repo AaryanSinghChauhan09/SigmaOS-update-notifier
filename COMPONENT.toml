@@ -3,7 +3,7 @@ name = "SigmaOS-update-notifier"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Update notifier for SigmaOS inspired by Linux Mint"
+description = "Update notifier for SigmaOS SigmaOS-native component"
 upstream = []
 
 [contract]
