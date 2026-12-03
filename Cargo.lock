@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "SigmaOS-mint-update-notifier"
+name = "sigmaos_update_notifier"
 version = "0.1.0"
