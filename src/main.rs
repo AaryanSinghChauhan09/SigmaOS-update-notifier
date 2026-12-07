@@ -1,20 +1,18 @@
-//! SigmaOS-update-notifier — CLI over the persistent notifier store.
+//! SigmaOS-update-notifier — pending-updates CLI.
 //!
 //! Commands:
-//!   notifier add <id> <name> [kind] [detail]
-//!   notifier list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   notifier check            — count + notify if changed since last run
+//!   notifier check --dry-run  — count only, no notify/state write
+//!   notifier list             — upgradable packages
+//!   notifier notify [--force] — notify-send + mark state
+//!   notifier backend          — detected package manager
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_UPDATE_NOTIFIER_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/update-notifier.db`.
+//! Inspired by update-notifier(1)/apt-listchanges: notifies once per
+//! change in the upgradable set.
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use update_notifier::{Event, MintUpdateNotifier, Notifier};
+use update_notifier::{detect_manager, mark_notified, notify, should_notify, upgradable};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-update-notifier: {msg}");
@@ -23,53 +21,15 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-update-notifier [--store PATH] <command>\n\
+        "usage: sigmaos-update-notifier <command>\n\
          \n\
          commands:\n\
-         \x20 notifier add <id> <name> [kind] [detail]\n\
-         \x20 notifier list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 check [--dry-run]\n\
+         \x20 list\n\
+         \x20 notify [--force]\n\
+         \x20 backend"
     );
     std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_UPDATE_NOTIFIER_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/update-notifier.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/update-notifier.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("update-notifier.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
@@ -77,88 +37,102 @@ fn main() -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
+    let Some((cmd, rest)) = args.split_first() else {
+        usage();
     };
-    let mut store = match MintUpdateNotifier::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "notifier" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_notifier(Notifier {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+    match cmd.as_str() {
+        "backend" => match detect_manager() {
+            Some(m) => {
+                println!("{}", m.as_str());
+                ExitCode::SUCCESS
             }
-            Some("list") => {
-                for it in store.notifiers() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
+            None => fail("no supported package manager detected"),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "list" => match upgradable() {
+            Ok((mgr, pkgs)) => {
+                println!("# backend: {} ({} upgradable)", mgr.as_str(), pkgs.len());
+                for p in &pkgs {
+                    println!(
+                        "{:<40} {:<20} {} -> {}",
+                        p.name, p.repo, p.current, p.candidate
+                    );
                 }
+                ExitCode::SUCCESS
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
+            Err(e) => fail(e),
         },
-        "stats" => {
-            println!("notifiers: {}", store.notifier_count());
-            println!("events: {}", store.event_count());
+        "check" => {
+            let dry = rest.iter().any(|a| a == "--dry-run" || a == "-n");
+            match upgradable() {
+                Ok((mgr, pkgs)) => {
+                    println!("{}: {} upgradable package(s)", mgr.as_str(), pkgs.len());
+                    if pkgs.is_empty() {
+                        return ExitCode::SUCCESS;
+                    }
+                    match should_notify(&pkgs, false) {
+                        Ok(true) => {
+                            if dry {
+                                println!("would notify");
+                                return ExitCode::SUCCESS;
+                            }
+                            let body = format!(
+                                "{} package update(s) available. Run your package manager to upgrade.",
+                                pkgs.len()
+                            );
+                            if let Err(e) = notify("SigmaOS Updates", &body) {
+                                eprintln!("notify-send failed: {e}");
+                            }
+                            let _ = mark_notified(&pkgs);
+                            println!("notified ({} update(s))", pkgs.len());
+                            ExitCode::SUCCESS
+                        }
+                        Ok(false) => {
+                            println!("no change since last notification");
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => fail(e),
+                    }
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "notify" => {
+            let force = rest.iter().any(|a| a == "--force" || a == "-f");
+            match upgradable() {
+                Ok((mgr, pkgs)) => {
+                    if pkgs.is_empty() {
+                        println!("system is up to date");
+                        return ExitCode::SUCCESS;
+                    }
+                    match should_notify(&pkgs, force) {
+                        Ok(true) => {
+                            let names: Vec<&str> =
+                                pkgs.iter().take(5).map(|p| p.name.as_str()).collect();
+                            let body = format!(
+                                "{} update(s) via {}: {}{}",
+                                pkgs.len(),
+                                mgr.as_str(),
+                                names.join(", "),
+                                if pkgs.len() > 5 { ", ..." } else { "" }
+                            );
+                            if let Err(e) =
+                                notify("SigmaOS Updates", &body).and_then(|_| mark_notified(&pkgs))
+                            {
+                                return fail(e);
+                            }
+                            println!("notified: {} update(s)", pkgs.len());
+                            ExitCode::SUCCESS
+                        }
+                        Ok(false) => {
+                            println!("already notified for this set (use --force)");
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => fail(e),
+                    }
+                }
+                Err(e) => fail(e),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
