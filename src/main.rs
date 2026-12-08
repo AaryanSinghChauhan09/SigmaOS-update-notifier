@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-update-notifier — pending-updates CLI.
 //!
 //! Commands:

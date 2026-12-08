@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-update-notifier: pending-updates detection across distro
 //! package managers, with notification and dedup state.
