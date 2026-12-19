@@ -1,6 +1,6 @@
 ---
 name: sigmaos-update-notifier-maintenance
-description: Maintain SigmaOS-update-notifier (system): Update notifier for SigmaOS SigmaOS-native component
+description: "Maintain SigmaOS-update-notifier (system): Update notifier for SigmaOS SigmaOS-native component"
 ---
 
 # SigmaOS-update-notifier Maintenance & Parity Skill
