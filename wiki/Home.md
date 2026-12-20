@@ -1,6 +1,6 @@
 # SigmaOS-update-notifier
 
-Update notifier for SigmaOS SigmaOS-native component
+SigmaOS-update-notifier — pending-updates CLI.
 
 ## Overview
 
