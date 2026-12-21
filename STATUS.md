@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Update notifier for SigmaOS SigmaOS-native component
+- **Description:** SigmaOS-update-notifier — pending-updates CLI
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-update-notifier` · Version `0.1.0` · Kind `update_notifier` · Category `Utilities`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
