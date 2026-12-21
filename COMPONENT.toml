@@ -7,7 +7,7 @@ description = "SigmaOS-update-notifier — pending-updates CLI"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-update-notifier"]
 depends_on = ["SigmaOS-system"]
 
 [maturity]
