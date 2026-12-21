@@ -7,17 +7,17 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-update-notifier
-- **Description:** Update notifier for SigmaOS SigmaOS-native component
-- **Implementation:** Rust crate — 2 source file(s), ~447 LOC
+- **Description:** SigmaOS-update-notifier — pending-updates CLI
+- **Implementation:** Rust crate — 2 source file(s), ~447 LOC + shell tool(s): `sigmaos-update-notifier`
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs: add Debian-edition readiness section to STATUS.md (2026-12-20)
-- **Working tree:** clean
+- **Last commit:** docs(component): replace templated COMPONENT.toml description with real component description (2026-12-20)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-update-notifier.git
-- **Unpushed commits:** 0
+- **Unpushed commits:** 2
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** component
