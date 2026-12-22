@@ -6,7 +6,7 @@ SigmaOS-update-notifier — pending-updates CLI
 
 SigmaOS-update-notifier is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `component`
+**Provides:** `sigmaos-update-notifier`
 
 **Depends on:** `SigmaOS-system`
 
