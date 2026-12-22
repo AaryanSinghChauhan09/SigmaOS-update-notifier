@@ -4,7 +4,7 @@
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~447 non-empty LOC + shell tool(s): `sigmaos-update-notifier`
 - **Tests:** `tests/` present
-- **Provides:** `component`
+- **Provides:** `sigmaos-update-notifier`
 - **Depends on:** `SigmaOS-system`
 
 ## CLI
