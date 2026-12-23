@@ -1,6 +1,6 @@
 # SigmaOS-update-notifier
 
-- **Description:** SigmaOS-update-notifier — pending-updates CLI
+- **Description:** Pending-updates CLI
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~447 non-empty LOC + shell tool(s): `sigmaos-update-notifier`
 - **Tests:** `tests/` present

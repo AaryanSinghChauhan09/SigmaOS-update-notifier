@@ -3,7 +3,7 @@ name = "sigmaos_update_notifier"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS-update-notifier — pending-updates CLI"
+description = "Pending-updates CLI"
 
 [lib]
 name = "update_notifier"
